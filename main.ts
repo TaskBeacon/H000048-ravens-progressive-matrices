@@ -17,27 +17,15 @@ async function loadConfig() {
 
 function textTrial(stimBank: StimBank, id: string, stimName: string): CompiledTrial {
   const trial = new TrialBuilder({ trial_id: id, block_id: id, trial_index: -1, condition: id });
-  const unit = trial.unit(stimName).addStim(stimBank.get(stimName));
+  const unit = trial.excludeFromReduced().unit(stimName).addStim(stimBank.get(stimName));
   set_trial_context(unit, { trial_id: trial.trial_id, phase: id, deadline_s: null, valid_keys: ["space"], block_id: id, condition_id: id, task_factors: { phase: id }, stim_id: stimName });
-  unit.waitAndContinue({ keys: ["space"] });
-  return trial.build();
-}
-
-function blockBreakTrial(stimBank: StimBank, blockId: string, blockIdx: number, totalBlocks: number): CompiledTrial {
-  const blockNum = blockIdx + 1;
-  const trial = new TrialBuilder({ trial_id: `block_break_${blockNum}`, block_id: blockId, trial_index: -1, condition: "block_break" });
-  const unit = trial.unit("block_break").addStim((_, runtime) => {
-    const summary = summarizeTrials(runtime.getReducedRows().filter((row) => String(row.block_id ?? "") === blockId));
-    return stimBank.get_and_format("block_break", { block_num: blockNum, total_blocks: totalBlocks, block_accuracy: summary.accuracy, mean_rt_ms: summary.mean_rt_ms, timeout_count: summary.timeout_count });
-  });
-  set_trial_context(unit, { trial_id: trial.trial_id, phase: "block_break", deadline_s: null, valid_keys: ["space"], block_id: blockId, condition_id: "block_break", task_factors: { phase: "block_break", block_num: blockNum, total_blocks: totalBlocks }, stim_id: "block_break" });
   unit.waitAndContinue({ keys: ["space"] });
   return trial.build();
 }
 
 function goodbyeTrial(stimBank: StimBank): CompiledTrial {
   const trial = new TrialBuilder({ trial_id: "good_bye", block_id: "good_bye", trial_index: 9999, condition: "good_bye" });
-  const unit = trial.unit("good_bye").addStim((_, runtime) => {
+  const unit = trial.excludeFromReduced().unit("good_bye").addStim((_, runtime) => {
     const summary = summarizeTrials(runtime.getReducedRows());
     return stimBank.get_and_format("good_bye", { total_trials: summary.total_trials, total_accuracy: summary.accuracy, mean_rt_ms: summary.mean_rt_ms, total_timeouts: summary.timeout_count });
   });
@@ -46,31 +34,24 @@ function goodbyeTrial(stimBank: StimBank): CompiledTrial {
   return trial.build();
 }
 
-function sequentialConditions(settings: TaskSettingsView): string[] {
-  const source = Array.isArray(settings.conditions) ? settings.conditions.map(String) : [];
-  const trialsPerBlock = Math.max(1, Number(settings.trial_per_block ?? settings.trials_per_block ?? source.length));
-  if (source.length === 0) return [];
-  const result: string[] = [];
-  while (result.length < trialsPerBlock) {
-    result.push(...source);
-  }
-  return result.slice(0, trialsPerBlock);
-}
-
 function buildTrials(settings: TaskSettingsView, stimBank: StimBank): CompiledTrial[] {
   reset_trial_counter();
   const totalBlocks = Math.max(1, Number(settings.total_blocks ?? 1));
-  const conditions = sequentialConditions(settings);
+  const conditions = settings.conditions.map(String);
+  if (totalBlocks !== 1 || new Set(conditions).size !== conditions.length ||
+      conditions.length !== Number(settings.total_trials) || conditions.length !== Number(settings.trial_per_block) ||
+      conditions.slice(0,3).join() !== "practice_01,practice_02,practice_03" ||
+      String(settings.response_keys) !== "1,2,3,4") throw new Error("Invalid matrix schedule or response mapping");
   const trials: CompiledTrial[] = [textTrial(stimBank, "instruction", "instruction_text")];
   for (let blockIdx = 0; blockIdx < totalBlocks; blockIdx += 1) {
     const blockId = `block_${blockIdx}`;
-    trials.push(...count_down({ seconds: 3, block_id: blockId, condition: "countdown", trial_id_prefix: `countdown_${blockId}`, unit_label: "countdown", duration_s: 1, stim: { color: "black", height: 42, alignment: "center" } }));
+    trials.push(...count_down({ seconds: 3, block_id: blockId, condition: "countdown", trial_id_prefix: `countdown_${blockId}`, unit_label: "countdown", duration_s: 1, stim: { color: "white", height: 42, alignment: "center" } }).map(t=>({...t, exclude_from_reduced:true})));
     for (const [trialIndex, condition] of conditions.entries()) {
       const trial = new TrialBuilder({ trial_id: next_trial_id(), block_id: blockId, trial_index: trialIndex, condition });
       runTrial(trial, condition, { settings, stimBank, blockIdx });
       trials.push(trial.build());
     }
-    trials.push(blockBreakTrial(stimBank, blockId, blockIdx, totalBlocks));
+
   }
   trials.push(goodbyeTrial(stimBank));
   return trials;

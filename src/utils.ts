@@ -1,4 +1,4 @@
-import type { StimSpec } from "psyflow-web";
+import { PythonRandom, type StimSpec } from "psyflow-web";
 
 export const OPTION_KEY_ORDER = ["1", "2", "3", "4"];
 const OPTION_POSITION_ORDER = ["top_left", "top_right", "bottom_left", "bottom_right"];
@@ -20,10 +20,10 @@ const DEFAULT_MATRIX_POSITIONS: Record<string, [number, number]> = {
   bottom_right: [132, -44]
 };
 const DEFAULT_OPTION_POSITIONS: Record<string, [number, number]> = {
-  top_left: [-180, -190],
-  top_right: [180, -190],
-  bottom_left: [-180, -310],
-  bottom_right: [180, -310]
+  top_left: [-180, -148],
+  top_right: [180, -148],
+  bottom_left: [-180, -248],
+  bottom_right: [180, -248]
 };
 
 type Feature = {
@@ -63,42 +63,22 @@ export type MatrixScene = {
 };
 
 const CONDITION_DEFAULTS: Record<string, Partial<TrialSpec>> = {
-  practice_01: { practice: true, category: "practice", template: "shape_cols_count_rows", shape_cycle: ["square", "triangle", "diamond"], rotation_cycle: [0, 30, 60], symbol_layout: "horizontal", symbol_size_scale: 0.24 },
-  practice_02: { practice: true, category: "practice", template: "shape_rows_count_cols", shape_cycle: ["triangle", "diamond", "square"], rotation_cycle: [0, 30, 60], symbol_layout: "horizontal", symbol_size_scale: 0.24 },
-  practice_03: { practice: true, category: "practice", template: "shape_cols_count_rows_rotation_phase", shape_cycle: ["diamond", "square", "triangle"], rotation_cycle: [0, 30, 60], symbol_layout: "horizontal", symbol_size_scale: 0.235 },
-  easy_01: { category: "easy", template: "shape_cols_count_rows", shape_cycle: ["square", "triangle", "diamond"], rotation_cycle: [0, 45, 90], symbol_layout: "horizontal", symbol_size_scale: 0.235 },
-  easy_02: { category: "easy", template: "shape_rows_count_cols", shape_cycle: ["triangle", "square", "diamond"], rotation_cycle: [0, 45, 90], symbol_layout: "horizontal", symbol_size_scale: 0.235 },
-  easy_03: { category: "easy", template: "shape_cols_count_rows", shape_cycle: ["diamond", "triangle", "square"], rotation_cycle: [0, 45, 90], symbol_layout: "horizontal", symbol_size_scale: 0.235 },
-  easy_04: { category: "easy", template: "shape_rows_count_cols", shape_cycle: ["square", "diamond", "triangle"], rotation_cycle: [0, 45, 90], symbol_layout: "horizontal", symbol_size_scale: 0.235 },
-  medium_01: { category: "medium", template: "shape_cols_count_rows_rotation_phase", shape_cycle: ["square", "diamond", "triangle"], rotation_cycle: [0, 30, 60], symbol_layout: "vertical", symbol_size_scale: 0.225 },
-  medium_02: { category: "medium", template: "shape_rows_count_cols_rotation_phase", shape_cycle: ["triangle", "square", "diamond"], rotation_cycle: [0, 30, 60], symbol_layout: "vertical", symbol_size_scale: 0.225 },
-  medium_03: { category: "medium", template: "shape_cols_count_rows_rotation_phase", shape_cycle: ["diamond", "triangle", "square"], rotation_cycle: [0, 30, 60], symbol_layout: "vertical", symbol_size_scale: 0.225 },
-  medium_04: { category: "medium", template: "shape_rows_count_cols_rotation", shape_cycle: ["square", "triangle", "diamond"], rotation_cycle: [0, 30, 60], symbol_layout: "vertical", symbol_size_scale: 0.225 },
-  hard_01: { category: "hard", template: "shape_cols_count_rows_rotation_phase", shape_cycle: ["diamond", "square", "triangle"], rotation_cycle: [0, 30, 60], symbol_layout: "triad", symbol_size_scale: 0.21 },
-  hard_02: { category: "hard", template: "shape_rows_count_cols_rotation_phase", shape_cycle: ["triangle", "diamond", "square"], rotation_cycle: [0, 30, 60], symbol_layout: "triad", symbol_size_scale: 0.21 },
-  hard_03: { category: "hard", template: "shape_cols_count_rows_rotation_phase", shape_cycle: ["square", "triangle", "diamond"], rotation_cycle: [0, 30, 60], symbol_layout: "triad", symbol_size_scale: 0.21 },
-  hard_04: { category: "hard", template: "shape_rows_count_cols_rotation_phase", shape_cycle: ["diamond", "triangle", "square"], rotation_cycle: [0, 30, 60], symbol_layout: "triad", symbol_size_scale: 0.21 }
+  practice_01: {"practice": true, "category": "practice", "template": "shape_cols_count_rows", "shape_cycle": ["square", "triangle", "diamond"], "count_cycle": [1, 2, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  practice_02: {"practice": true, "category": "practice", "template": "shape_rows_count_cols", "shape_cycle": ["triangle", "diamond", "square"], "count_cycle": [1, 3, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  practice_03: {"practice": true, "category": "practice", "template": "shape_cols_count_rows_rotation_phase", "shape_cycle": ["diamond", "square", "triangle"], "count_cycle": [2, 1, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  easy_01: {"practice": false, "category": "easy", "template": "shape_cols_count_rows", "shape_cycle": ["square", "triangle", "diamond"], "count_cycle": [3, 1, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  easy_02: {"practice": false, "category": "easy", "template": "shape_rows_count_cols", "shape_cycle": ["triangle", "square", "diamond"], "count_cycle": [3, 1, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  easy_03: {"practice": false, "category": "easy", "template": "shape_cols_count_rows", "shape_cycle": ["diamond", "triangle", "square"], "count_cycle": [3, 2, 1], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  easy_04: {"practice": false, "category": "easy", "template": "shape_rows_count_cols", "shape_cycle": ["square", "diamond", "triangle"], "count_cycle": [1, 2, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "horizontal", "symbol_size_scale": 0.18},
+  medium_01: {"practice": false, "category": "medium", "template": "shape_cols_count_rows_rotation_phase", "shape_cycle": ["square", "diamond", "triangle"], "count_cycle": [1, 3, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "vertical", "symbol_size_scale": 0.18},
+  medium_02: {"practice": false, "category": "medium", "template": "shape_rows_count_cols_rotation_phase", "shape_cycle": ["triangle", "square", "diamond"], "count_cycle": [2, 1, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "vertical", "symbol_size_scale": 0.18},
+  medium_03: {"practice": false, "category": "medium", "template": "shape_cols_count_rows_rotation_phase", "shape_cycle": ["diamond", "triangle", "square"], "count_cycle": [2, 3, 1], "rotation_cycle": [0, 30, 60], "symbol_layout": "vertical", "symbol_size_scale": 0.18},
+  medium_04: {"practice": false, "category": "medium", "template": "shape_rows_count_cols_rotation", "shape_cycle": ["square", "triangle", "diamond"], "count_cycle": [3, 1, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "vertical", "symbol_size_scale": 0.18},
+  hard_01: {"practice": false, "category": "hard", "template": "shape_cols_count_rows_rotation_phase", "shape_cycle": ["diamond", "square", "triangle"], "count_cycle": [3, 2, 1], "rotation_cycle": [0, 30, 60], "symbol_layout": "triad", "symbol_size_scale": 0.18},
+  hard_02: {"practice": false, "category": "hard", "template": "shape_rows_count_cols_rotation_phase", "shape_cycle": ["triangle", "diamond", "square"], "count_cycle": [1, 2, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "triad", "symbol_size_scale": 0.18},
+  hard_03: {"practice": false, "category": "hard", "template": "shape_cols_count_rows_rotation_phase", "shape_cycle": ["square", "triangle", "diamond"], "count_cycle": [1, 3, 2], "rotation_cycle": [0, 30, 60], "symbol_layout": "triad", "symbol_size_scale": 0.18},
+  hard_04: {"practice": false, "category": "hard", "template": "shape_rows_count_cols_rotation_phase", "shape_cycle": ["diamond", "triangle", "square"], "count_cycle": [2, 1, 3], "rotation_cycle": [0, 30, 60], "symbol_layout": "triad", "symbol_size_scale": 0.18},
 };
-
-function makeSeededRandom(seed: number): () => number {
-  let value = seed >>> 0;
-  return () => {
-    value = (value + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(value ^ (value >>> 15), 1 | value);
-    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle<T>(items: T[], seed: number): T[] {
-  const rng = makeSeededRandom(seed);
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(rng() * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-  return result;
-}
 
 export function parseCondition(condition: unknown): string {
   if (condition && typeof condition === "object") {
@@ -184,36 +164,23 @@ function signature(feature: Feature): string {
   return `${feature.shape}:${feature.count}:${Math.round(feature.rotation * 1000) / 1000}:${feature.layout}`;
 }
 
-function advanceFeature(base: Feature, spec: TrialSpec, offsets: { shape?: number; count?: number; rotation?: number }): Feature {
-  const shapeIndex = Math.max(0, spec.shape_cycle.indexOf(base.shape));
-  const countIndex = Math.max(0, spec.count_cycle.indexOf(base.count));
-  const rotationIndex = Math.max(0, spec.rotation_cycle.findIndex((value) => Math.round(value * 1000) === Math.round(base.rotation * 1000)));
-  return {
-    shape: spec.shape_cycle[(shapeIndex + (offsets.shape ?? 0)) % spec.shape_cycle.length],
-    count: spec.count_cycle[(countIndex + (offsets.count ?? 0)) % spec.count_cycle.length],
-    rotation: spec.rotation_cycle[(rotationIndex + (offsets.rotation ?? 0)) % spec.rotation_cycle.length],
-    layout: base.layout
-  };
-}
-
-function optionVariants(correct: Feature, spec: TrialSpec): Feature[] {
+export function optionOrder(spec: TrialSpec, seed: number): Feature[] {
+  const correct = resolveFeature(spec, 2, 2);
+  if ([spec.shape_cycle, spec.count_cycle, spec.rotation_cycle].some(v => new Set<unknown>(v).size !== 3)) {
+    throw new Error("Each feature must have three distinct values");
+  }
   const variants = [
-    advanceFeature(correct, spec, { shape: 1 }),
-    advanceFeature(correct, spec, { count: 1 }),
-    advanceFeature(correct, spec, { rotation: 1, shape: correct.shape === "circle" ? 1 : 0 })
+    {...correct, shape: spec.shape_cycle[0]},
+    {...correct, count: spec.count_cycle[0]},
+    {...correct, rotation: spec.rotation_cycle[(spec.rotation_cycle.indexOf(correct.rotation)+1)%3]}
   ];
-  const seen = new Set([signature(correct)]);
-  const unique: Feature[] = [];
-  for (const variant of variants) {
-    if (!seen.has(signature(variant))) {
-      unique.push(variant);
-      seen.add(signature(variant));
-    }
-  }
-  while (unique.length < 3) {
-    unique.push(advanceFeature(correct, spec, { shape: unique.length + 1, count: 1, rotation: 1 }));
-  }
-  return unique.slice(0, 3);
+  const [level, index] = spec.condition_label.split("_");
+  const rng = new PythonRandom(seed + Array.from(level).reduce((sum, c) => sum+c.charCodeAt(0),0));
+  const keys = [0,1,2,3];
+  rng.shuffle(keys);
+  for (let k=0; k<Number(index); k++) rng.shuffle(variants);
+  variants.splice(keys[Number(index)-1], 0, correct);
+  return variants;
 }
 
 function symbolOffsets(count: number, layout: string, spread: number): Array<[number, number]> {
@@ -230,11 +197,11 @@ function symbolOffsets(count: number, layout: string, spread: number): Array<[nu
 }
 
 function symbolStim(feature: Feature, center: [number, number], size: number, color: string, lineWidth: number): StimSpec[] {
-  const spread = size * 0.75;
+  const spread = size * 1.65;
   return symbolOffsets(feature.count, feature.layout, spread).map(([dx, dy]) => {
     const pos: [number, number] = [center[0] + dx, center[1] + dy];
-    if (feature.shape === "triangle") {
-      return { type: "polygon", edges: 3, size: size * 0.6, ori: feature.rotation, fillColor: color, lineColor: color, lineWidth, pos } as any;
+    if (feature.shape === "triangle" || feature.shape === "pentagon") {
+      return { type: "polygon", edges: feature.shape === "triangle" ? 3 : 5, size: size * 1.1, ori: feature.rotation, fillColor: color, lineColor: color, lineWidth, pos } as any;
     }
     if (feature.shape === "diamond") {
       return { type: "rect", width: size, height: size, ori: feature.rotation + 45, fillColor: color, lineColor: color, lineWidth, pos } as any;
@@ -250,11 +217,6 @@ function panelStim(pos: [number, number], size: [number, number], fillColor: str
   return { type: "rect", pos, width: size[0], height: size[1], fillColor, lineColor, lineWidth } as any;
 }
 
-function sceneSeed(settings: Record<string, unknown>, blockIdx: number, trialId: number, condition: string): number {
-  const hash = condition.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return (Number(settings.overall_seed ?? 2026) * 1000003 + (blockIdx + 1) * 1009 + trialId * 97 + hash) >>> 0;
-}
-
 export function buildMatrixScene(options: {
   settings: Record<string, unknown>;
   trialId: number;
@@ -266,7 +228,7 @@ export function buildMatrixScene(options: {
   const matrixPositionsCfg = (layout.matrix_positions_px ?? {}) as Record<string, unknown>;
   const optionPositionsCfg = (layout.option_positions_px ?? {}) as Record<string, unknown>;
   const matrixPanelSize = coerceSize(layout.matrix_panel_size_px ?? 88, [88, 88]);
-  const optionPanelSize = coerceSize(layout.option_panel_size_px ?? [132, 92], [132, 92]);
+  const optionPanelSize = coerceSize(layout.option_panel_size_px ?? [132, 88], [132, 88]);
   const optionKeyMap = (layout.option_key_map ?? DEFAULT_OPTION_KEY_MAP) as Record<string, string>;
   const stimuli: StimSpec[] = [];
 
@@ -284,7 +246,7 @@ export function buildMatrixScene(options: {
   }
 
   const correctFeature = resolveFeature(options.trialSpec, 2, 2);
-  const optionFeatures = shuffle([correctFeature, ...optionVariants(correctFeature, options.trialSpec)], sceneSeed(options.settings, options.blockIdx, options.trialId, options.trialSpec.condition_label));
+  const optionFeatures = optionOrder(options.trialSpec, Number((options.settings.block_seed as number[])[options.blockIdx]));
   const optionRecords: Array<Record<string, unknown>> = [];
   let correctKey = "";
   let correctPosition = "";
@@ -300,7 +262,7 @@ export function buildMatrixScene(options: {
     const feature = optionFeatures[index];
     const pos = coercePosition(optionPositionsCfg[positionName], DEFAULT_OPTION_POSITIONS[positionName]);
     stimuli.push(panelStim(pos, optionPanelSize, options.trialSpec.panel_fill_color, options.trialSpec.panel_line_color, options.trialSpec.panel_line_width));
-    stimuli.push(...symbolStim(feature, pos, Math.min(...optionPanelSize) * Math.max(0.2, options.trialSpec.symbol_size_scale * 1.08), options.trialSpec.symbol_color, options.trialSpec.symbol_line_width));
+    stimuli.push(...symbolStim(feature, pos, Math.min(...optionPanelSize) * options.trialSpec.symbol_size_scale, options.trialSpec.symbol_color, options.trialSpec.symbol_line_width));
     const key = String(optionKeyMap[positionName] ?? DEFAULT_OPTION_KEY_MAP[positionName]);
     if (options.showNumbers) {
       stimuli.push({ type: "text", text: key, pos: [pos[0] - optionPanelSize[0] * 0.38, pos[1] + optionPanelSize[1] * 0.32], color: "#444444", height: 18, font: "Arial", alignment: "center" } as any);
@@ -343,13 +305,14 @@ function asBool(value: unknown): boolean {
   return ["1", "true", "yes", "y"].includes(String(value ?? "").toLowerCase());
 }
 
-export function summarizeTrials(rows: Array<Record<string, unknown>>): Record<string, number> {
-  const correct = rows.filter((row) => asBool(row.response_correct));
-  const rts = correct.map((row) => Number(row.response_rt)).filter((value) => Number.isFinite(value));
+export function summarizeTrials(rows: Array<Record<string, unknown>>) {
+  const scored = rows.filter(r => r.practice === false);
+  const correct = scored.filter(r => asBool(r.response_correct));
+  const rts = correct.flatMap(r => typeof r.response_rt === "number" ? [r.response_rt] : []);
   return {
-    total_trials: rows.length,
-    accuracy: rows.length > 0 ? correct.length / rows.length : 0,
-    mean_rt_ms: rts.length > 0 ? (rts.reduce((sum, value) => sum + value, 0) / rts.length) * 1000 : 0,
-    timeout_count: rows.filter((row) => asBool(row.timed_out)).length
+    total_trials: scored.length,
+    accuracy: scored.length ? (100*correct.length/scored.length).toFixed(1)+"%" : "—",
+    mean_rt_ms: rts.length ? Math.round(1000*rts.reduce((a,b)=>a+b,0)/rts.length)+" ms" : "—",
+    timeout_count: scored.filter(r => asBool(r.timed_out)).length
   };
 }

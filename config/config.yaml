@@ -34,7 +34,7 @@ window:
 
 # === Task ==================================================================
 task:
-  task_name: "Raven's Progressive Matrices"
+  task_name: "Progressive Matrices (experimental)"
   save_path: ./outputs/human
   total_blocks: 1
   total_trials: 15
@@ -75,8 +75,8 @@ task:
 timing:
   fixation_duration: 0.5
   blank_duration: 0.1
-  response_open_duration: 25000
-  response_warning_duration: 5000
+  response_open_duration: 25.0
+  response_warning_duration: 5.0
   feedback_duration: 0.8
   iti_duration: 0.6
 
@@ -86,7 +86,7 @@ stimuli:
   instruction_text:
     type: text
     text: |
-      Raven's Progressive Matrices
+      Progressive Matrices (experimental)
 
       Each item shows a 3x3 matrix with one cell missing.
       Choose the option that best completes the pattern.
@@ -116,8 +116,8 @@ stimuli:
     width: 2000
     height: 2000
     pos: [0, 0]
-    fillColor: white
-    lineColor: white
+    fillColor: black
+    lineColor: black
     lineWidth: 0
 
   response_prompt:
@@ -127,7 +127,7 @@ stimuli:
     color: white
     height: 24
     wrapWidth: 980
-    pos: [0, -345]
+    pos: [0, -305]
 
   clock_warning:
     type: text
@@ -138,7 +138,7 @@ stimuli:
     color: "#F2A23A"
     height: 24
     wrapWidth: 500
-    pos: [0, 300]
+    pos: [0, 307]
 
   practice_feedback_correct:
     type: text
@@ -179,11 +179,11 @@ stimuli:
     type: text
     text: |
       Block {block_num}/{total_blocks} complete
-      Accuracy: {block_accuracy:.1%}
-      Mean correct RT: {mean_rt_ms:.0f} ms
+      Accuracy: {block_accuracy}
+      Mean correct RT: {mean_rt_ms}
       Timeouts: {timeout_count}
 
-      Press SPACE to continue.
+      Press SPACE for the next set.
     font: Arial
     color: white
     height: 26
@@ -194,9 +194,9 @@ stimuli:
     type: text
     text: |
       Task complete
-      Trials: {total_trials}
-      Accuracy: {total_accuracy:.1%}
-      Mean correct RT: {mean_rt_ms:.0f} ms
+      Scored items: {total_trials}
+      Accuracy: {total_accuracy}
+      Mean correct RT: {mean_rt_ms}
       Timeouts: {total_timeouts}
 
       Press SPACE to exit.

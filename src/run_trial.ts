@@ -10,31 +10,28 @@ type RunTrialOptions = {
   blockIdx: number;
 };
 
-function duration(settings: RavenSettings, name: string, fallback: number): number {
-  const value = Number(settings[name] ?? fallback);
-  if (!Number.isFinite(value)) return fallback;
-  return name === "response_open_duration" || name === "response_warning_duration"
-    ? value > 100 ? value / 1000 : value
-    : value;
-}
-
 export function runTrial(trial: TrialBuilder, condition: string, options: RunTrialOptions): TrialBuilder {
   const conditionLabel = parseCondition(condition);
   const blockId = trial.block_id ?? "block_0";
   const blockIdx = Number.isFinite(options.blockIdx) ? options.blockIdx : 0;
   const trialId = Number(trial.trial_id);
   const spec = getTrialSpec(options.settings, conditionLabel);
-  const fixationDuration = duration(options.settings, "fixation_duration", 0.5);
-  const blankDuration = duration(options.settings, "blank_duration", 0.1);
-  const openDuration = duration(options.settings, "response_open_duration", 25);
-  const warningDuration = duration(options.settings, "response_warning_duration", 5);
-  const feedbackDuration = duration(options.settings, "feedback_duration", 0.8);
-  const itiDuration = duration(options.settings, "iti_duration", 0.6);
+  const fixationDuration = Number(options.settings.fixation_duration);
+  const blankDuration = Number(options.settings.blank_duration);
+  const openDuration = Number(options.settings.response_open_duration);
+  const warningDuration = Number(options.settings.response_warning_duration);
+  const feedbackDuration = Number(options.settings.feedback_duration);
+  const itiDuration = Number(options.settings.iti_duration);
   const responseKeys = Array.isArray(options.settings.response_keys)
     ? options.settings.response_keys.map(String)
     : OPTION_KEY_ORDER;
   const sceneOpen = buildMatrixScene({ settings: options.settings, trialId, blockIdx, trialSpec: spec, showNumbers: true });
-  const sceneWarning = buildMatrixScene({ settings: options.settings, trialId, blockIdx, trialSpec: spec, showNumbers: true });
+  const triggers = options.settings.triggers as Record<string,number>;
+  const responses = Object.fromEntries(responseKeys.map(k => [k,triggers["response_"+k]]));
+  trial.setTrialState("subject_id",options.settings.subject_id);
+  trial.setTrialState("run_mode",options.settings.preview_mode==="demo" ? "demo" : "human");
+  trial.setTrialState("schedule_seed",options.settings.block_seed[blockIdx]);
+  trial.setTrialState("options_json",JSON.stringify(sceneOpen.options.map(item=>item.feature)));
   const correctKey = sceneOpen.correct_key;
   const conditionId = `${conditionLabel}_${blockIdx}_${trial.trial_id}`;
 
@@ -60,7 +57,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     task_factors: { stage: "fixation", condition: conditionLabel, practice: sceneOpen.practice, category: sceneOpen.category, block_idx: blockIdx },
     stim_id: "fixation"
   });
-  fixation.show({ duration: fixationDuration });
+  fixation.show({ onset_trigger: triggers.fixation_onset, duration: fixationDuration });
 
   const blank = trial.unit("blank_screen").addStim(options.stimBank.get("blank_screen"));
   set_trial_context(blank, {
@@ -73,7 +70,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     task_factors: { stage: "blank_screen", condition: conditionLabel, practice: sceneOpen.practice, category: sceneOpen.category, block_idx: blockIdx },
     stim_id: "blank_screen"
   });
-  blank.show({ duration: blankDuration });
+  blank.show({ onset_trigger: triggers.blank_onset, duration: blankDuration });
 
   const open = trial.unit("matrix_response_open").addStim(...sceneOpen.stimuli, options.stimBank.get("response_prompt"));
   set_trial_context(open, {
@@ -86,12 +83,12 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     task_factors: { stage: "matrix_response_open", condition: conditionLabel, practice: sceneOpen.practice, category: sceneOpen.category, template: sceneOpen.template, correct_key: correctKey, correct_position: sceneOpen.correct_position, block_idx: blockIdx },
     stim_id: "matrix_and_options"
   });
-  open.captureResponse({ keys: responseKeys, correct_keys: [correctKey], duration: openDuration, terminate_on_response: true });
+  open.captureResponse({ keys: responseKeys, correct_keys: [correctKey], duration: openDuration, onset_trigger: triggers.matrix_response_open_onset, response_trigger: responses, terminate_on_response: true });
 
   const warning = trial
     .unit("matrix_response_warning")
     .when((snapshot) => !responseKeys.includes(String(snapshot.units.matrix_response_open?.response ?? "")))
-    .addStim(...sceneWarning.stimuli, options.stimBank.get("response_prompt"), options.stimBank.get("clock_warning"));
+    .addStim(...sceneOpen.stimuli, options.stimBank.get("response_prompt"), options.stimBank.get("clock_warning"));
   set_trial_context(warning, {
     trial_id: trial.trial_id,
     phase: "matrix_response_warning",
@@ -102,7 +99,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     task_factors: { stage: "matrix_response_warning", condition: conditionLabel, practice: sceneOpen.practice, category: sceneOpen.category, template: sceneOpen.template, correct_key: correctKey, correct_position: sceneOpen.correct_position, block_idx: blockIdx, time_remaining_s: warningDuration },
     stim_id: "matrix_and_options+clock_warning"
   });
-  warning.captureResponse({ keys: responseKeys, correct_keys: [correctKey], duration: warningDuration, terminate_on_response: true });
+  warning.captureResponse({ keys: responseKeys, correct_keys: [correctKey], duration: warningDuration, onset_trigger: triggers.matrix_response_warning_onset, response_trigger: responses, timeout_trigger: triggers.response_timeout, terminate_on_response: true });
 
   if (sceneOpen.practice) {
     const feedback = trial.unit("practice_feedback").addStim((snapshot) => {
@@ -131,7 +128,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
       task_factors: { stage: "practice_feedback", condition: conditionLabel, practice: true, category: sceneOpen.category, correct_key: correctKey, block_idx: blockIdx },
       stim_id: "practice_feedback"
     });
-    feedback.show({ duration: feedbackDuration });
+    feedback.show({ onset_trigger: triggers.practice_feedback_onset, duration: feedbackDuration });
   }
 
   const iti = trial.unit("iti").addStim(options.stimBank.get("fixation"));
@@ -145,7 +142,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     task_factors: { stage: "iti", condition: conditionLabel, practice: sceneOpen.practice, category: sceneOpen.category, block_idx: blockIdx },
     stim_id: "fixation"
   });
-  iti.show({ duration: itiDuration });
+  iti.show({ onset_trigger: triggers.iti_onset, duration: itiDuration });
 
   trial.finalize((snapshot, _runtime, helpers) => {
     const openResponse = String(snapshot.units.matrix_response_open?.response ?? "");
@@ -158,7 +155,7 @@ export function runTrial(trial: TrialBuilder, condition: string, options: RunTri
     const responseRt = usedOpen
       ? typeof openRt === "number" ? openRt : null
       : usedWarning
-        ? openDuration + (typeof warningRt === "number" ? warningRt : 0)
+        ? typeof warningRt === "number" ? openDuration + warningRt : null
         : null;
     helpers.setTrialState("responded", responseKey !== "");
     helpers.setTrialState("response_key", responseKey);
